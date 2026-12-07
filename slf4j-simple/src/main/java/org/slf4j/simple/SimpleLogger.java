@@ -37,6 +37,7 @@ import org.slf4j.helpers.LegacyAbstractLogger;
 import org.slf4j.helpers.MessageFormatter;
 import org.slf4j.helpers.NormalizedParameters;
 import org.slf4j.spi.LocationAwareLogger;
+import org.slf4j.spi.LoggingEventAware;
 
 /**
  * <p>
@@ -147,7 +148,7 @@ import org.slf4j.spi.LocationAwareLogger;
  * @author Robert Burrell Donkin
  * @author C&eacute;drik LIME
  */
-public class SimpleLogger extends LegacyAbstractLogger {
+public class SimpleLogger extends LegacyAbstractLogger implements LoggingEventAware {
 
     private static final long serialVersionUID = -632788891211436180L;
 
@@ -455,6 +456,7 @@ public class SimpleLogger extends LegacyAbstractLogger {
         throw new IllegalStateException("Unrecognized level ["+levelInt+"]");
     }
 
+    @Override
     public void log(LoggingEvent event) {
         int levelInt = event.getLevel().toInt();
 

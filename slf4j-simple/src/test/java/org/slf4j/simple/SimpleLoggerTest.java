@@ -36,6 +36,9 @@ import java.util.regex.Pattern;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.slf4j.MarkerFactory;
+import org.slf4j.event.LoggingEvent;
+import org.slf4j.spi.LoggingEventAware;
 
 public class SimpleLoggerTest {
 
@@ -135,6 +138,64 @@ public class SimpleLoggerTest {
     public void testThreadId() {
         String patternStr = "^\\[.*\\] tid=\\d{1,12} INFO org.slf4j.simple.SimpleLoggerTest - hello";
         commonTestThreadId(patternStr);
+    }
+
+    @Test
+    public void simpleLoggerIsLoggingEventAware() {
+        SimpleLogger simpleLogger = new SimpleLogger(this.getClass().getName());
+        assertTrue(simpleLogger instanceof LoggingEventAware);
+    }
+
+    @Test
+    public void loggingEventBuilderDispatchesToLogMethod() {
+        SimpleLogger.init();
+        RecordingSimpleLogger simpleLogger = new RecordingSimpleLogger(this.getClass().getName());
+
+        System.setErr(replacement);
+        simpleLogger.atInfo().log("hello");
+        replacement.flush();
+        assertTrue(simpleLogger.logEventCalled);
+        assertTrue(bout.toString().contains("INFO " + this.getClass().getName() + " - hello"));
+    }
+
+    @Test
+    public void loggingEventBuilderRendersEachMarkerOnce() {
+        SimpleLogger.init();
+        SimpleLogger simpleLogger = new SimpleLogger(this.getClass().getName());
+
+        System.setErr(replacement);
+        simpleLogger.atInfo().addMarker(MarkerFactory.getMarker("M1")).addMarker(MarkerFactory.getMarker("M2"))
+                .log("hello");
+        replacement.flush();
+        String output = bout.toString();
+        assertTrue(output.contains("M1 M2 hello"));
+        assertEquals(1, countOccurrences(output, "M1"));
+        assertEquals(1, countOccurrences(output, "M2"));
+    }
+
+    private int countOccurrences(String text, String substring) {
+        int count = 0;
+        int index = 0;
+        while ((index = text.indexOf(substring, index)) != -1) {
+            count++;
+            index += substring.length();
+        }
+        return count;
+    }
+
+    static class RecordingSimpleLogger extends SimpleLogger {
+
+        boolean logEventCalled;
+
+        RecordingSimpleLogger(String name) {
+            super(name);
+        }
+
+        @Override
+        public void log(LoggingEvent event) {
+            logEventCalled = true;
+            super.log(event);
+        }
     }
 
     private void commonTestThreadId(String patternStr) {
