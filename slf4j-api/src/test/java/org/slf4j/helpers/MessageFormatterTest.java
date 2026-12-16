@@ -278,6 +278,16 @@ public class MessageFormatterTest {
     }
 
     @Test
+    public void testCyclicArraysAfterEscapedBackslash() {
+        Object[] cyclic = new Object[1];
+        cyclic[0] = cyclic;
+        Object[] repeated = new Object[] { cyclic, cyclic };
+
+        result = MessageFormatter.format("C:\\\\{}", repeated).getMessage();
+        assertEquals("C:\\[[[...]], [[...]]]", result);
+    }
+
+    @Test
     public void testArrayThrowable() {
         FormattingTuple ft;
         Throwable t = new Throwable();
